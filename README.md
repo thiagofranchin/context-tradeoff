@@ -8,6 +8,8 @@ Notebooks de estudo sobre o **trade-off de contexto em LLMs**: quanto mais infor
 
 É a versão local de um notebook originalmente feito para o Google Colab: as chaves de API saem de um arquivo `.env` em vez dos *Secrets* do Colab.
 
+> **📌 Entrega do Kit de prompts:** [ANTES-E-DEPOIS.md](ANTES-E-DEPOIS.md) traz um prompt longo, a versão enxuta (com o pedido principal no começo e no fim) e as duas respostas lado a lado, com tokens, custo e latência medidos, como pede a aula "O trade-off do contexto: Context Rot, Lost in the Middle, custo e latência".
+
 ## Requisitos
 
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) (gerencia o Python, o ambiente virtual e as dependências)
@@ -68,17 +70,46 @@ print(chat("Olá!", model=OPENAI_MINI, provider="openai"))           # OpenAI (s
 print(chat([{"role": "user", "content": "Olá!"}]))                  # lista de mensagens
 ```
 
-A `chat` aceita uma string ou uma lista de mensagens, repassa argumentos extras (`temperature`, `max_tokens`, …) para a API e tenta de novo com espera crescente quando bate no limite de requisições (erro 429).
+A `chat` aceita uma string ou uma lista de mensagens, repassa argumentos extras (`temperature`, `max_tokens`, …) para a API e tenta de novo com espera crescente quando bate no limite de requisições (erro 429). Para medir tokens e latência, use `completar`, que devolve a resposta completa da API e o tempo da chamada.
+
+## Antes e depois: prompt longo x prompt enxuto
+
+O relatório [ANTES-E-DEPOIS.md](ANTES-E-DEPOIS.md) é gerado por um comando, a partir de dois arquivos de texto:
+
+| Arquivo | O que vai nele |
+|---|---|
+| `prompts/antes-longo.md` | O prompt longo que você usa hoje, como está |
+| `prompts/depois-enxuto.md` | A versão enxuta: pedido principal no começo, só o contexto essencial, formato da resposta e o pedido repetido no fim |
+
+```bash
+uv run antes-depois          # roda cada prompt 3× (alternados) e gera o relatório
+uv run antes-depois -n 5     # mais execuções, latência mais estável
+```
+
+O comando:
+
+1. roda os dois prompts no mesmo modelo (`openai/gpt-oss-120b` no Groq);
+2. mede tokens de entrada e saída (campo `usage` da API), latência do modelo (`usage.total_time` do Groq, sem fila nem rede) e custo;
+3. gera `ANTES-E-DEPOIS.md` com a tabela de resultados, o gráfico `assets/antes-depois.png`, a relação com os conceitos da aula (Context Rot, Lost in the Middle, custo e latência), os prompts e as respostas lado a lado.
+
+Para usar o seu próprio prompt, troque o conteúdo dos dois arquivos em `prompts/` e rode o comando de novo. Os preços por milhão de tokens ficam em `src/context_tradeoff/custos.py`.
 
 ## Estrutura
 
 ```
 context-tradeoff/
+├── ANTES-E-DEPOIS.md               # entrega: prompts e respostas lado a lado (gerado)
+├── assets/antes-depois.png         # gráfico do antes e depois (gerado)
+├── prompts/
+│   ├── antes-longo.md              # prompt longo (antes)
+│   └── depois-enxuto.md            # prompt enxuto (depois)
 ├── notebooks/
 │   └── 01-context-tradeoff.ipynb   # setup, teste do chat, gráfico O(n²), exercício de custo
 ├── src/context_tradeoff/
 │   ├── config.py                   # carregar_chaves(): .env -> getpass
-│   └── llm.py                      # clientes Groq/OpenAI, modelos e chat()
+│   ├── llm.py                      # clientes Groq/OpenAI, modelos, chat() e completar()
+│   ├── custos.py                   # preços por 1M de tokens e custo()
+│   └── antes_depois.py             # comando `antes-depois`: mede e gera o relatório
 ├── .env                            # suas chaves (não versionado)
 ├── pyproject.toml                  # dependências do projeto
 └── uv.lock                         # versões travadas
