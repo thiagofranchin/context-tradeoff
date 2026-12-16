@@ -1,7 +1,7 @@
 [project]
 name = "context-tradeoff"
 version = "0.1.0"
-description = "Add your description here"
+description = "Notebooks sobre o trade-off de contexto em LLMs: custo, latência e tokens"
 readme = "README.md"
 authors = [
     { name = "thiagofranchin", email = "thiago.franchin@gmail.com" }
